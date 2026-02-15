@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Spherical Video Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000000 0%, #1a1a2e 100%);
+            overflow: hidden;
+            color: white;
+        }
+
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        .settings-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 101;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 15px 20px;
+            border-radius: 50px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .settings-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .settings-btn:active {
+            transform: scale(0.95);
+        }
+
+        .controls {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 15px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            max-width: 250px;
+            transform: translateX(-120%);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            pointer-events: none;
+        }
+
+        .controls.active {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        @media (max-width: 768px) {
+            .settings-btn {
+                top: 10px;
+                left: 10px;
+                padding: 12px 16px;
+                font-size: 16px;
+            }
+
+            .controls {
+                top: 60px;
+                left: 10px;
+                padding: 10px;
+                max-width: 200px;
+                font-size: 12px;
+            }
+            
+            .controls h2 {
+                font-size: 16px !important;
+                margin-bottom: 10px !important;
+            }
+            
+            .control-group button {
+                padding: 8px 12px !important;
+                font-size: 11px !important;
+                margin: 3px !important;
+            }
+            
+            .control-group input[type="range"] {
+                width: 150px !important;
+            }
+            
+            .logo {
+                font-size: 18px !important;
+                top: 10px !important;
+            }
+            
+            .info {
+                bottom: 10px !important;
+                left: 10px !important;
+                padding: 10px !important;
+                font-size: 10px !important;
+                max-width: 200px;
+            }
+
+            .settings-btn {
+                top: 10px !important;
+                left: 10px !important;
+            }
+
+            .controls {
+                top: 60px !important;
+                left: 10px !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .controls {
+                padding: 8px;
+                max-width: 160px;
+            }
+            
+            .control-group label {
+                font-size: 11px !important;
+            }
+
+            .settings-btn {
+                padding: 10px 14px !important;
+                font-size: 14px !important;
+            }
+
+            #settings-text {
+                display: none;
+            }
+        }
+
+        .controls h2 {
+            margin-bottom: 15px;
+            font-size: 20px;
+            color: #00d4ff;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .control-group input[type="range"] {
+            width: 200px;
+        }
+
+        .control-group button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+
+        .control-group button:hover {
+            transform: scale(1.05);
+        }
+
+        .control-group button:active {
+            transform: scale(0.95);
+        }
+
+        .info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            font-size: 12px;
+            z-index: 100;
+        }
+
+        .logo {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 28px;
+            font-weight: bold;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+            z-index: 100;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            color: #00d4ff;
+            z-index: 1000;
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(0, 212, 255, 0.3);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div class="logo">🌍 Spherical Video Platform</div>
+        
+        <button class="settings-btn" onclick="toggleSettings()">
+            <span id="settings-icon">⚙️</span>
+            <span id="settings-text">সেটিংস</span>
+        </button>
+        
+        <div class="controls" id="controls-panel">
+            <h2>⚙️ নিয়ন্ত্রণ</h2>
+            
+            <div class="control-group">
+                <label>📹 ভিডিও আপলোড করুন:</label>
+                <input type="file" id="videoUpload" accept="video/*" multiple style="display:none">
+                <button onclick="document.getElementById('videoUpload').click()">ভিডিও নির্বাচন করুন</button>
+                <div id="upload-status" style="font-size: 11px; margin-top: 5px; color: #00d4ff;"></div>
+            </div>
+
+
+            
+
+            <div class="control-group">
+                <label>ভিউ মোড:</label>
+                <button onclick="changeView('sphere')">🌐 গোলক</button>
+                <button onclick="changeView('globe')">🌍 গ্লোব</button>
+                <button onclick="changeView('flat')">📱 ফ্ল্যাট</button>
+            </div>
+
+            <div class="control-group">
+                <label>গ্রিড সাইজ: <span id="gridValue">6x4</span></label>
+                <input type="range" id="gridSize" min="3" max="10" value="6" oninput="updateGrid(this.value)">
+            </div>
+
+            <div class="control-group">
+                <label>রোটেশন স্পিড: <span id="speedValue">1x</span></label>
+                <input type="range" id="rotationSpeed" min="0" max="3" step="0.1" value="0.5" oninput="updateSpeed(this.value)">
+            </div>
+
+            <div class="control-group">
+                <button onclick="toggleAutoRotate()">🔄 অটো ঘূর্ণন</button>
+                <button onclick="resetView()">🔃 রিসেট</button>
+            </div>
+        </div>
+
+        <div class="info">
+            💡 <strong>টিপস:</strong><br>
+            • মাউস ড্র্যাগ করে ঘোরান<br>
+            • স্ক্রল করে জুম করুন<br>
+            • বিভিন্ন ভিউ মোড চেষ্টা করুন<br>
+            <br>
+            🕐 <strong>সময়:</strong> <span id="current-time">--:--</span><br>
+            🌍 <strong>অবস্থা:</strong> <span id="sun-status">--</span>
+        </div>
+
+        <div id="canvas-container"></div>
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer, sphere, controls;
+        let videoMeshes = [];
+        let autoRotate = false;
+        let rotationSpeed = 0.5;
+        let currentView = 'sphere';
+        let gridCols = 6;
+        let gridRows = 4;
+        let settingsOpen = false;
+        let sun, sunLight, moon, moonLight;
+        let uploadedVideos = []; // Store uploaded video files
+        let videoElements = []; // Store HTML5 video elements
+
+        // Handle video upload
+        document.addEventListener('DOMContentLoaded', function() {
+            const videoUpload = document.getElementById('videoUpload');
+            if (videoUpload) {
+                videoUpload.addEventListener('change', handleVideoUpload);
+            }
+        });
+
+        function handleVideoUpload(event) {
+            const files = event.target.files;
+            const statusEl = document.getElementById('upload-status');
+            
+            if (files.length === 0) return;
+            
+            statusEl.textContent = `${files.length}টি ভিডিও লোড হচ্ছে...`;
+            
+            // Clear previous videos
+            uploadedVideos = [];
+            videoElements.forEach(vid => {
+                if (vid.srcObject) {
+                    URL.revokeObjectURL(vid.src);
+                }
+            });
+            videoElements = [];
+            
+            // Load new videos
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(file);
+                video.crossOrigin = 'anonymous';
+                video.loop = true;
+                video.muted = true;
+                video.playsInline = true;
+                
+                video.addEventListener('loadeddata', function() {
+                    video.play().catch(e => console.log('Video play error:', e));
+                });
+                
+                uploadedVideos.push(file);
+                videoElements.push(video);
+            }
+            
+            // Update status
+            setTimeout(() => {
+                statusEl.textContent = `✅ ${files.length}টি ভিডিও যুক্ত হয়েছে!`;
+                // Recreate sphere with videos
+                createVideoSphere();
+            }, 500);
+        }
+
+        // Toggle settings panel
+        function toggleSettings() {
+            settingsOpen = !settingsOpen;
+            const panel = document.getElementById('controls-panel');
+            const icon = document.getElementById('settings-icon');
+            const text = document.getElementById('settings-text');
+            
+            if (settingsOpen) {
+                panel.classList.add('active');
+                icon.textContent = '✕';
+                text.textContent = 'বন্ধ করুন';
+            } else {
+                panel.classList.remove('active');
+                icon.textContent = '⚙️';
+                text.textContent = 'সেটিংস';
+            }
+        }
+
+        // Calculate sun/moon position based on time
+        function getCelestialPosition() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const totalMinutes = hours * 60 + minutes;
+            
+            // Sun rises at 6:00 AM (360 minutes) and sets at 6:00 PM (1080 minutes)
+            const sunriseMinutes = 6 * 60; // 6 AM
+            const sunsetMinutes = 18 * 60; // 6 PM
+            
+            let angle, intensity, color, isDaytime;
+            
+            if (totalMinutes >= sunriseMinutes && totalMinutes < sunsetMinutes) {
+                // Daytime - show sun
+                isDaytime = true;
+                const dayProgress = (totalMinutes - sunriseMinutes) / (sunsetMinutes - sunriseMinutes);
+                angle = Math.PI - (dayProgress * Math.PI); // PI to 0 to PI
+                
+                // Calculate intensity (brightest at noon)
+                const noonMinutes = 12 * 60;
+                const distanceFromNoon = Math.abs(totalMinutes - noonMinutes) / (6 * 60);
+                intensity = 1 - (distanceFromNoon * 0.5);
+                
+                // Sun color changes throughout the day
+                if (totalMinutes < sunriseMinutes + 60 || totalMinutes > sunsetMinutes - 60) {
+                    // Sunrise/sunset - orange/red
+                    color = new THREE.Color(0xff6b35);
+                } else {
+                    // Midday - bright yellow
+                    color = new THREE.Color(0xffd700);
+                }
+            } else {
+                // Nighttime - show moon
+                isDaytime = false;
+                
+                // Moon visible from 6 PM to 6 AM
+                let nightProgress;
+                if (totalMinutes >= sunsetMinutes) {
+                    // Evening to midnight
+                    nightProgress = (totalMinutes - sunsetMinutes) / (24 * 60 - sunsetMinutes + sunriseMinutes);
+                } else {
+                    // Midnight to sunrise
+                    nightProgress = (24 * 60 - sunsetMinutes + totalMinutes) / (24 * 60 - sunsetMinutes + sunriseMinutes);
+                }
+                
+                angle = Math.PI - (nightProgress * Math.PI);
+                
+                // Moon intensity (brightest at midnight)
+                const midnightMinutes = 0;
+                let distanceFromMidnight;
+                if (totalMinutes < sunriseMinutes) {
+                    distanceFromMidnight = Math.abs(totalMinutes - midnightMinutes) / (6 * 60);
+                } else {
+                    distanceFromMidnight = Math.abs((24 * 60 - totalMinutes) - midnightMinutes) / (6 * 60);
+                }
+                intensity = 0.8 - (distanceFromMidnight * 0.3);
+                
+                // Moon color - silvery white
+                color = new THREE.Color(0xe8f4f8);
+            }
+            
+            return { angle, intensity, color, isDaytime };
+        }
+
+        // Create sun
+        function createSun() {
+            const sunGeometry = new THREE.SphereGeometry(2, 32, 32);
+            const sunMaterial = new THREE.MeshBasicMaterial({
+                color: 0xffd700,
+                emissive: 0xffd700,
+                emissiveIntensity: 1
+            });
+            
+            sun = new THREE.Mesh(sunGeometry, sunMaterial);
+            sun.visible = false; // Initially hidden
+            scene.add(sun);
+            
+            // Add sun glow effect
+            const glowGeometry = new THREE.SphereGeometry(2.5, 32, 32);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: 0xffd700,
+                transparent: true,
+                opacity: 0.3
+            });
+            const sunGlow = new THREE.Mesh(glowGeometry, glowMaterial);
+            sun.add(sunGlow);
+            
+            // Add directional light from sun
+            sunLight = new THREE.DirectionalLight(0xffd700, 1);
+            scene.add(sunLight);
+        }
+
+        // Create moon
+        function createMoon() {
+            const moonGeometry = new THREE.SphereGeometry(1.8, 32, 32);
+            
+            // Create moon texture with craters
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Moon base color
+            const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(1, '#c0c0c0');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Add craters
+            for (let i = 0; i < 30; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const radius = Math.random() * 30 + 10;
+                
+                const craterGradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+                craterGradient.addColorStop(0, '#9a9a9a');
+                craterGradient.addColorStop(1, '#b8b8b8');
+                
+                ctx.fillStyle = craterGradient;
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            const moonTexture = new THREE.CanvasTexture(canvas);
+            
+            const moonMaterial = new THREE.MeshStandardMaterial({
+                map: moonTexture,
+                emissive: 0xe8f4f8,
+                emissiveIntensity: 0.3
+            });
+            
+            moon = new THREE.Mesh(moonGeometry, moonMaterial);
+            moon.visible = false; // Initially hidden
+            scene.add(moon);
+            
+            // Add moon glow
+            const moonGlowGeometry = new THREE.SphereGeometry(2.2, 32, 32);
+            const moonGlowMaterial = new THREE.MeshBasicMaterial({
+                color: 0xe8f4f8,
+                transparent: true,
+                opacity: 0.2
+            });
+            const moonGlow = new THREE.Mesh(moonGlowGeometry, moonGlowMaterial);
+            moon.add(moonGlow);
+            
+            // Add soft moonlight
+            moonLight = new THREE.DirectionalLight(0xe8f4f8, 0.5);
+            scene.add(moonLight);
+        }
+
+        // Update celestial bodies position based on time
+        function updateCelestialBodies() {
+            if (!sun || !moon) return;
+            
+            const { angle, intensity, color, isDaytime } = getCelestialPosition();
+            
+            // Position in an arc
+            const radius = 40;
+            const x = radius * Math.cos(angle);
+            const y = radius * Math.sin(angle);
+            const z = -20;
+            
+            if (isDaytime) {
+                // Show sun, hide moon
+                sun.visible = true;
+                moon.visible = false;
+                
+                sun.position.set(x, y, z);
+                sun.material.color = color;
+                sun.material.emissive = color;
+                sun.material.emissiveIntensity = intensity;
+                
+                // Update sun glow
+                if (sun.children[0]) {
+                    sun.children[0].material.color = color;
+                    sun.children[0].material.opacity = 0.3 * intensity;
+                }
+                
+                // Update sun light
+                if (sunLight) {
+                    sunLight.color = color;
+                    sunLight.intensity = intensity;
+                    sunLight.position.copy(sun.position);
+                }
+                
+                if (moonLight) moonLight.intensity = 0;
+                
+                // Update sky color - daytime
+                if (intensity > 0.5) {
+                    scene.background = new THREE.Color(0x001a4d);
+                } else {
+                    scene.background = new THREE.Color(0x000a20);
+                }
+            } else {
+                // Show moon, hide sun
+                sun.visible = false;
+                moon.visible = true;
+                
+                moon.position.set(x, y, z);
+                moon.material.emissive = color;
+                moon.material.emissiveIntensity = intensity * 0.3;
+                
+                // Update moon glow
+                if (moon.children[0]) {
+                    moon.children[0].material.opacity = 0.2 * intensity;
+                }
+                
+                // Update moon light
+                if (moonLight) {
+                    moonLight.color = color;
+                    moonLight.intensity = intensity * 0.5;
+                    moonLight.position.copy(moon.position);
+                }
+                
+                if (sunLight) sunLight.intensity = 0;
+                
+                // Update sky color - nighttime
+                scene.background = new THREE.Color(0x000510);
+            }
+            
+            // Rotate moon slowly for realistic effect
+            if (moon.visible) {
+                moon.rotation.y += 0.001;
+            }
+            
+            // Update UI
+            updateTimeDisplay();
+        }
+
+        // Update time display in UI
+        function updateTimeDisplay() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            
+            let celestialStatus = '';
+            if (hours >= 6 && hours < 12) {
+                celestialStatus = 'সূর্য উদয়মান ☀️';
+            } else if (hours >= 12 && hours < 18) {
+                celestialStatus = 'সূর্য অস্তমান 🌅';
+            } else {
+                celestialStatus = 'চাঁদ উদিত 🌙';
+            }
+            
+            const timeEl = document.getElementById('current-time');
+            const statusEl = document.getElementById('sun-status');
+            
+            if (timeEl) timeEl.textContent = timeString;
+            if (statusEl) statusEl.textContent = celestialStatus;
+        }
+
+        // Initialize the scene
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000510);
+
+            // Camera setup - responsive for mobile and desktop
+            const isMobile = window.innerWidth <= 768;
+            camera = new THREE.PerspectiveCamera(
+                isMobile ? 85 : 75, // Wider FOV for mobile
+                window.innerWidth / window.innerHeight, 
+                0.1, 
+                1000
+            );
+            camera.position.z = isMobile ? 18 : 15;
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Add stars background
+            addStars();
+
+            // Create sun and moon
+            createSun();
+            createMoon();
+
+            // Create sphere with video grid
+            createVideoSphere();
+
+            // Add ambient light
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            // Add point light
+            const pointLight = new THREE.PointLight(0x00d4ff, 1, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            // Mouse controls
+            setupControls();
+
+            // Hide loading
+            document.getElementById('loading').style.display = 'none';
+
+            // Start animation
+            animate();
+        }
+
+        function addStars() {
+            const starsGeometry = new THREE.BufferGeometry();
+            const starsMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const starsVertices = [];
+            for (let i = 0; i < 1000; i++) {
+                const x = (Math.random() - 0.5) * 100;
+                const y = (Math.random() - 0.5) * 100;
+                const z = (Math.random() - 0.5) * 100;
+                starsVertices.push(x, y, z);
+            }
+
+            starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
+            const stars = new THREE.Points(starsGeometry, starsMaterial);
+            scene.add(stars);
+        }
+
+        function createVideoSphere() {
+            // Clear existing meshes
+            videoMeshes.forEach(mesh => scene.remove(mesh));
+            videoMeshes = [];
+            if (sphere) scene.remove(sphere);
+
+            // Create sphere group
+            sphere = new THREE.Group();
+
+            // Create video panels with thick black borders
+            const radius = 8;
+            const totalPanels = gridCols * gridRows;
+            const panelSize = 2.0;
+            const borderThickness = 40; // Much thicker border for visibility
+            const hasVideos = videoElements.length > 0;
+
+            for (let i = 0; i < totalPanels; i++) {
+                const row = Math.floor(i / gridCols);
+                const col = i % gridCols;
+
+                let texture;
+
+                if (hasVideos) {
+                    // Use uploaded video
+                    const videoIndex = i % videoElements.length;
+                    const video = videoElements[videoIndex];
+                    
+                    // Create video texture
+                    const videoTexture = new THREE.VideoTexture(video);
+                    videoTexture.minFilter = THREE.LinearFilter;
+                    videoTexture.magFilter = THREE.LinearFilter;
+                    
+                    // Create canvas to add border to video
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // This will be updated in animation loop
+                    texture = new THREE.CanvasTexture(canvas);
+                    
+                    // Store reference for animation
+                    texture.userData = {
+                        video: video,
+                        canvas: canvas,
+                        ctx: ctx,
+                        borderThickness: borderThickness
+                    };
+                } else {
+                    // Use gradient placeholder
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+
+                    // Fill entire canvas with black first
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(0, 0, 512, 512);
+
+                    // Create inner content area (leaving thick black border)
+                    const contentStart = borderThickness;
+                    const contentSize = 512 - (borderThickness * 2);
+                    
+                    // Create gradient for inner area
+                    const gradient = ctx.createLinearGradient(contentStart, contentStart, 512 - borderThickness, 512 - borderThickness);
+                    const hue = (i * 360 / totalPanels) % 360;
+                    gradient.addColorStop(0, `hsl(${hue}, 70%, 50%)`);
+                    gradient.addColorStop(1, `hsl(${(hue + 60) % 360}, 70%, 30%)`);
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(contentStart, contentStart, contentSize, contentSize);
+
+                    // Add sample winter landscape effect to inner area only
+                    ctx.fillStyle = 'rgba(200, 220, 255, 0.3)';
+                    for (let j = 0; j < 40; j++) {
+                        const x = Math.random() * contentSize + contentStart;
+                        const y = Math.random() * contentSize + contentStart;
+                        const size = Math.random() * 60 + 30;
+                        ctx.fillRect(x, y, size, size);
+                    }
+
+                    // Add text in center
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 36px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`Video ${i + 1}`, 256, 256);
+
+                    texture = new THREE.CanvasTexture(canvas);
+                }
+                
+                // Create plane geometry
+                const geometry = new THREE.PlaneGeometry(panelSize, panelSize);
+                const material = new THREE.MeshStandardMaterial({
+                    map: texture,
+                    side: THREE.DoubleSide,
+                    emissive: 0x000000,
+                    emissiveIntensity: 0.1
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+
+                // Position on sphere
+                const phi = (row / gridRows) * Math.PI;
+                const theta = (col / gridCols) * Math.PI * 2;
+
+                mesh.position.x = radius * Math.sin(phi) * Math.cos(theta);
+                mesh.position.y = radius * Math.cos(phi);
+                mesh.position.z = radius * Math.sin(phi) * Math.sin(theta);
+
+                // Make panels face the center
+                mesh.lookAt(0, 0, 0);
+
+                sphere.add(mesh);
+                videoMeshes.push(mesh);
+            }
+
+            scene.add(sphere);
+        }
+
+        function setupControls() {
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            renderer.domElement.addEventListener('mousemove', (e) => {
+                if (isDragging && sphere) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+
+                    sphere.rotation.y += deltaX * 0.005;
+                    sphere.rotation.x += deltaY * 0.005;
+
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            renderer.domElement.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            renderer.domElement.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camera.position.z += e.deltaY * 0.01;
+                camera.position.z = Math.max(5, Math.min(30, camera.position.z));
+            });
+
+            // Touch controls for mobile
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                previousMousePosition = { 
+                    x: e.touches[0].clientX, 
+                    y: e.touches[0].clientY 
+                };
+            });
+
+            renderer.domElement.addEventListener('touchmove', (e) => {
+                if (isDragging && sphere) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+                    sphere.rotation.y += deltaX * 0.005;
+                    sphere.rotation.x += deltaY * 0.005;
+
+                    previousMousePosition = { 
+                        x: e.touches[0].clientX, 
+                        y: e.touches[0].clientY 
+                    };
+                }
+            });
+
+            renderer.domElement.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+
+            // Pinch to zoom for mobile
+            let initialDistance = 0;
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    initialDistance = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            });
+
+            renderer.domElement.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    const currentDistance = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const delta = initialDistance - currentDistance;
+                    camera.position.z += delta * 0.02;
+                    camera.position.z = Math.max(5, Math.min(30, camera.position.z));
+                    initialDistance = currentDistance;
+                }
+            }, { passive: false });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (autoRotate && sphere) {
+                sphere.rotation.y += rotationSpeed * 0.01;
+            }
+
+            // Update sun/moon position every frame (checks time every second internally for efficiency)
+            if ((sun || moon) && Date.now() % 1000 < 16) {
+                updateCelestialBodies();
+            }
+
+            // Update video textures with borders
+            videoMeshes.forEach(mesh => {
+                const texture = mesh.material.map;
+                if (texture && texture.userData && texture.userData.video) {
+                    const { video, canvas, ctx, borderThickness } = texture.userData;
+                    
+                    // Clear canvas
+                    ctx.fillStyle = '#000000';
+                    ctx.fillRect(0, 0, 512, 512);
+                    
+                    // Draw video in center with border
+                    const contentStart = borderThickness;
+                    const contentSize = 512 - (borderThickness * 2);
+                    
+                    if (video.readyState >= video.HAVE_CURRENT_DATA) {
+                        ctx.drawImage(video, contentStart, contentStart, contentSize, contentSize);
+                    }
+                    
+                    texture.needsUpdate = true;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Control functions
+        function changeView(view) {
+            currentView = view;
+            if (!sphere) return;
+
+            const isMobile = window.innerWidth <= 768;
+            const spacing = 2.0; // No gap - panels touch each other
+
+            if (view === 'sphere') {
+                sphere.rotation.set(0, 0, 0);
+                camera.position.set(0, 0, isMobile ? 18 : 15);
+            } else if (view === 'globe') {
+                sphere.rotation.set(0.5, 0, 0);
+                camera.position.set(0, 5, isMobile ? 15 : 12);
+            } else if (view === 'flat') {
+                sphere.rotation.set(0, 0, 0);
+                camera.position.set(0, 0, isMobile ? 25 : 20);
+                videoMeshes.forEach((mesh, i) => {
+                    const row = Math.floor(i / gridCols);
+                    const col = i % gridCols;
+                    mesh.position.x = (col - gridCols / 2) * spacing;
+                    mesh.position.y = (gridRows / 2 - row) * spacing;
+                    mesh.position.z = 0;
+                    mesh.rotation.set(0, 0, 0);
+                });
+            }
+        }
+
+        function updateGrid(value) {
+            gridCols = parseInt(value);
+            gridRows = Math.ceil(gridCols * 0.66);
+            document.getElementById('gridValue').textContent = `${gridCols}x${gridRows}`;
+            createVideoSphere();
+        }
+
+        function updateSpeed(value) {
+            rotationSpeed = parseFloat(value);
+            document.getElementById('speedValue').textContent = `${value}x`;
+        }
+
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+        }
+
+        function resetView() {
+            if (sphere) {
+                sphere.rotation.set(0, 0, 0);
+            }
+            camera.position.set(0, 0, 15);
+            autoRotate = false;
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            const isMobile = window.innerWidth <= 768;
+            
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.fov = isMobile ? 85 : 75;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Adjust camera position based on device
+            if (currentView === 'sphere') {
+                camera.position.z = isMobile ? 18 : 15;
+            }
+        });
+
+        // Start the application
+        init();
+    </script>
+</body>
+</html>
